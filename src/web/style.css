@@ -31,7 +31,8 @@ nav button[aria-pressed="true"], button.primary { background: var(--accent); col
 .grid .pad { aspect-ratio: 1; min-width: 0; padding: 0; background: var(--pixel, #303739); border: 1px solid #424b4c; border-radius: 16%; touch-action: manipulation; }
 .grid .pad:disabled { opacity: 1; }
 .display-footer { display: grid; gap: 10px; margin-top: 14px; }
-.display-footer output, output { color: var(--muted); font-size: .9rem; }
+#app-error { margin: 0; color: #ffbaaa; font-size: .9rem; }
+output { color: var(--muted); font-size: .9rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .presets button { font-size: .875rem; padding: 4px 9px; }
 .fields, .controls { display: grid; gap: 10px; min-width: 0; }

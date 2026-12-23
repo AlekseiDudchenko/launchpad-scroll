@@ -20,3 +20,9 @@ export type PadEvent = PadPosition & (
 export interface InputDriver {
   subscribe(listener: (event: PadEvent) => void): () => void;
 }
+
+export interface SystemButtonEvent {
+  type: "systemButton";
+  button: "home";
+  action: "press" | "release";
+}

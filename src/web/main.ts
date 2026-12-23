@@ -1,11 +1,12 @@
 import "./style.css";
+import { Launcher } from "../apps/launcher.ts";
 import { PadTest } from "../apps/pad-test.ts";
 import { ScrollingText, type ScrollDirection } from "../apps/scrolling-text.ts";
 import { Presentation } from "../core/presentation.ts";
-import type { PadEvent } from "../drivers/display.ts";
+import { Runtime, type AppContext, type Appearance } from "../core/runtime.ts";
+import type { PadEvent, SystemButtonEvent } from "../drivers/display.ts";
 import { LaunchpadXDriver } from "../drivers/launchpad-x.ts";
 import { VirtualDriver } from "../drivers/virtual.ts";
-import type { RGB } from "../graphics/framebuffer.ts";
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -21,110 +22,164 @@ const colorInput = byId<HTMLInputElement>("color");
 const brightness = byId<HTMLInputElement>("brightness");
 const play = byId<HTMLButtonElement>("play");
 const previewState = byId<HTMLOutputElement>("preview-state");
-const scrollMode = byId<HTMLButtonElement>("mode-scroll");
-const padMode = byId<HTMLButtonElement>("mode-pads");
+const appError = byId("app-error");
+const grid = byId("grid");
 
-const preview = new VirtualDriver(byId("grid"));
+type AppId = "home" | "scroll" | "pads";
+const appNames: Record<AppId, string> = {
+  home: "Меню",
+  scroll: "Бегущая строка",
+  pads: "Проверка пэдов",
+};
+const appButtons: Record<AppId, HTMLButtonElement> = {
+  home: byId("mode-home"),
+  scroll: byId("mode-scroll"),
+  pads: byId("mode-pads"),
+};
+const homeKey: SystemButtonEvent = { type: "systemButton", button: "home", action: "press" };
+
+const preview = new VirtualDriver(grid);
 const presentation = new Presentation(preview);
+const launcher = new Launcher<AppId>([
+  { id: "scroll", label: appNames.scroll, top: 1, color: [104, 173, 255] },
+  { id: "pads", label: appNames.pads, top: 5, color: [174, 245, 139] },
+]);
 const scroll = new ScrollingText(message.value);
 scroll.speed = Number(speed.value);
 scroll.setDirection(direction.value as ScrollDirection);
 scroll.loop = loop.checked;
 const padTest = new PadTest();
-let mode: "scroll" | "pads" = "scroll";
 let lastPad: PadEvent | undefined;
-let lastTick: number | undefined;
 
-function displayColor(): RGB {
+function appearance(): Appearance {
   const color = Number.parseInt(colorInput.value.slice(1), 16);
   const factor = Number(brightness.value) / 100;
-  return [
-    Math.round(((color >> 16) & 255) * factor),
-    Math.round(((color >> 8) & 255) * factor),
-    Math.round((color & 255) * factor),
-  ];
+  return {
+    brightness: factor,
+    color: [
+      Math.round(((color >> 16) & 255) * factor),
+      Math.round(((color >> 8) & 255) * factor),
+      Math.round((color & 255) * factor),
+    ],
+  };
 }
 
-function redraw(): void {
-  if (mode === "scroll") {
-    scroll.render(presentation.frame, displayColor());
+function updateStatus(id: AppId): void {
+  if (id === "scroll") {
     play.textContent = scroll.playing ? "Пауза" : "Старт";
     previewState.value = scroll.blanked ? "Погашен" : scroll.playing ? "Воспроизведение" : "Пауза";
-  } else {
-    padTest.render(presentation.frame, displayColor());
+  } else if (id === "pads") {
     previewState.value = lastPad
       ? `Ряд ${lastPad.y + 1}, столбец ${lastPad.x + 1}`
       : "Нажми пэд, чтобы включить или погасить клетку.";
-  }
-  presentation.present();
-  presentation.flushMidi(performance.now());
-}
-
-function setMode(next: "scroll" | "pads"): void {
-  mode = next;
-  lastTick = undefined;
-  const testing = mode === "pads";
-  scrollMode.setAttribute("aria-pressed", String(!testing));
-  padMode.setAttribute("aria-pressed", String(testing));
-  byId("scroll-controls").hidden = testing;
-  byId("playback").hidden = testing;
-  byId("pad-controls").hidden = !testing;
-  preview.setInteractive(testing);
-  redraw();
-}
-
-function onPad(event: PadEvent): void {
-  if (mode === "pads" && padTest.onInput(event)) {
-    lastPad = event;
-    redraw();
+  } else {
+    previewState.value = "Синий — бегущая строка. Зелёный — проверка пэдов.";
   }
 }
 
-function tick(timestamp: number): void {
-  const elapsed = lastTick === undefined ? 0 : (timestamp - lastTick) / 1000;
-  lastTick = timestamp;
-  if (mode === "scroll" && scroll.advance(elapsed)) redraw();
-  presentation.flushMidi(timestamp);
-  requestAnimationFrame(tick);
+function showApplication(id: AppId): void {
+  const focusWasOnGrid = grid.contains(document.activeElement);
+  for (const [appId, button] of Object.entries(appButtons)) {
+    button.setAttribute("aria-pressed", String(appId === id));
+  }
+  byId("scroll-controls").hidden = id !== "scroll";
+  byId("playback").hidden = id !== "scroll";
+  byId("pad-controls").hidden = id !== "pads";
+  preview.configurePads(id !== "scroll", id === "home" ? (x, y) => launcher.tileAt(x, y)?.label : undefined);
+  appError.hidden = true;
+  if (focusWasOnGrid) appButtons[id].focus();
+}
+
+function scopedEvents(context: AppContext): AddEventListenerOptions {
+  const controller = new AbortController();
+  context.onCleanup(() => controller.abort());
+  return { signal: controller.signal };
 }
 
 function changePlayback(change: () => void): void {
   change();
-  lastTick = undefined;
-  redraw();
+  runtime.resetClock();
+  runtime.refresh();
 }
 
-scrollMode.onclick = () => setMode("scroll");
-padMode.onclick = () => setMode("pads");
+function bindScrollControls(context: AppContext): void {
+  const options = scopedEvents(context);
+  message.addEventListener("input", () => changePlayback(() => scroll.setText(message.value)), options);
+  direction.addEventListener("change", () => changePlayback(() => {
+    scroll.setDirection(direction.value as ScrollDirection);
+  }), options);
+  speed.addEventListener("input", () => {
+    scroll.speed = Number(speed.value);
+    byId<HTMLOutputElement>("speed-value").value = `${scroll.speed} столбцов/с`;
+    runtime.resetClock();
+  }, options);
+  loop.addEventListener("change", () => { scroll.loop = loop.checked; }, options);
+  play.addEventListener("click", () => changePlayback(() => scroll.togglePlayback()), options);
+  byId("restart").addEventListener("click", () => changePlayback(() => scroll.restart()), options);
+  byId("blank").addEventListener("click", () => changePlayback(() => scroll.blank()), options);
+  document.querySelectorAll<HTMLButtonElement>("[data-text]").forEach((button) => {
+    button.addEventListener("click", () => changePlayback(() => {
+      message.value = button.dataset.text ?? "";
+      scroll.setText(message.value);
+      scroll.restart();
+    }), options);
+  });
+}
+
+const runtime = new Runtime<AppId>("home", {
+  home: () => launcher,
+  scroll: () => ({
+    onStart: bindScrollControls,
+    onUpdate: (seconds) => scroll.advance(seconds),
+    onRender: (frame, style) => scroll.render(frame, style.color),
+  }),
+  pads: () => ({
+    onStart: (context) => {
+      byId("clear-pads").addEventListener("click", () => {
+        padTest.clear();
+        lastPad = undefined;
+        runtime.refresh();
+      }, scopedEvents(context));
+    },
+    onInput: (event) => {
+      if (!padTest.onInput(event)) return;
+      lastPad = event;
+      return { redraw: true };
+    },
+    onRender: (frame, style) => padTest.render(frame, style.color),
+  }),
+}, presentation, {
+  appearance,
+  activeChanged: showApplication,
+  framePresented: updateStatus,
+  failed: (id, error) => {
+    console.error(`MatrixOS application failed: ${id}`, error);
+    appError.textContent = `Сбой приложения «${appNames[id]}». Выбери приложение в меню.`;
+    appError.hidden = false;
+  },
+});
+
+function onPad(event: PadEvent): void {
+  runtime.input(event);
+}
+
+function tick(timestamp: number): void {
+  runtime.tick(timestamp);
+  requestAnimationFrame(tick);
+}
+
+appButtons.home.onclick = () => runtime.input(homeKey);
+appButtons.scroll.onclick = () => runtime.start("scroll");
+appButtons.pads.onclick = () => runtime.start("pads");
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !event.defaultPrevented && !event.repeat) runtime.input(homeKey);
+});
 preview.subscribe(onPad);
-byId("clear-pads").onclick = () => {
-  padTest.clear();
-  lastPad = undefined;
-  redraw();
-};
-message.oninput = () => changePlayback(() => scroll.setText(message.value));
-direction.onchange = () => changePlayback(() => scroll.setDirection(direction.value as ScrollDirection));
-speed.oninput = () => {
-  scroll.speed = Number(speed.value);
-  byId<HTMLOutputElement>("speed-value").value = `${scroll.speed} столбцов/с`;
-  lastTick = undefined;
-};
-loop.onchange = () => { scroll.loop = loop.checked; };
-colorInput.oninput = redraw;
+colorInput.oninput = () => runtime.refresh();
 brightness.oninput = () => {
   byId<HTMLOutputElement>("brightness-value").value = `${brightness.value}%`;
-  redraw();
+  runtime.refresh();
 };
-play.onclick = () => changePlayback(() => scroll.togglePlayback());
-byId("restart").onclick = () => changePlayback(() => scroll.restart());
-byId("blank").onclick = () => changePlayback(() => scroll.blank());
-document.querySelectorAll<HTMLButtonElement>("[data-text]").forEach((button) => {
-  button.onclick = () => changePlayback(() => {
-    message.value = button.dataset.text ?? "";
-    scroll.setText(message.value);
-    scroll.restart();
-  });
-});
 
 const scan = byId<HTMLButtonElement>("scan");
 const connect = byId<HTMLButtonElement>("connect");
@@ -207,7 +262,7 @@ midiOutput.onchange = updateMidiControls;
 connect.onclick = () => { void midi?.connect(midiInput.value, midiOutput.value); };
 disconnect.onclick = () => { void midi?.disconnect(); };
 window.addEventListener("pagehide", () => { void midi?.disconnect(); });
-document.addEventListener("visibilitychange", () => { lastTick = undefined; });
+document.addEventListener("visibilitychange", () => runtime.resetClock());
 
-setMode("scroll");
+runtime.start("home");
 requestAnimationFrame(tick);

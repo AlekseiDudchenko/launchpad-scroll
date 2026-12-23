@@ -14,8 +14,9 @@
       <p>Launchpad X · 8 × 8 RGB</p>
     </header>
 
-    <nav aria-label="Режим матрицы">
-      <button id="mode-scroll" type="button" aria-pressed="true" aria-controls="scroll-controls">Бегущая строка</button>
+    <nav aria-label="Приложения MatrixOS">
+      <button id="mode-home" type="button" aria-pressed="true">Меню</button>
+      <button id="mode-scroll" type="button" aria-pressed="false" aria-controls="scroll-controls">Бегущая строка</button>
       <button id="mode-pads" type="button" aria-pressed="false" aria-controls="pad-controls">Проверка пэдов</button>
     </nav>
 
@@ -25,8 +26,9 @@
           <div id="grid" class="grid" aria-label="Виртуальная матрица"></div>
         </div>
         <div class="display-footer">
-          <output id="preview-state">Воспроизведение</output>
-          <div id="playback" class="actions">
+          <output id="preview-state">Синий — бегущая строка. Зелёный — проверка пэдов.</output>
+          <p id="app-error" role="alert" hidden></p>
+          <div id="playback" class="actions" hidden>
             <button id="play" class="primary" type="button">Пауза</button>
             <button id="restart" type="button">С начала</button>
             <button id="blank" type="button">Погасить</button>
@@ -38,7 +40,7 @@
       </section>
 
       <section class="panel controls" aria-label="Настройки и подключение">
-        <div id="scroll-controls" class="fields">
+        <div id="scroll-controls" class="fields" hidden>
           <label for="message">Текст</label>
           <textarea id="message" rows="3" maxlength="500">ПРИВЕТ, МИР!</textarea>
           <div class="actions presets" aria-label="Примеры текста">
