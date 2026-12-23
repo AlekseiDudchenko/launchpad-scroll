@@ -17,6 +17,7 @@
     <nav aria-label="Приложения MatrixOS">
       <button id="mode-home" type="button" aria-pressed="true">Меню</button>
       <button id="mode-scroll" type="button" aria-pressed="false" aria-controls="scroll-controls">Бегущая строка</button>
+      <button id="mode-snake" type="button" aria-pressed="false" aria-controls="snake-controls">Змейка</button>
       <button id="mode-pads" type="button" aria-pressed="false" aria-controls="pad-controls">Проверка пэдов</button>
     </nav>
 
@@ -26,12 +27,16 @@
           <div id="grid" class="grid" aria-label="Виртуальная матрица"></div>
         </div>
         <div class="display-footer">
-          <output id="preview-state">Синий — бегущая строка. Зелёный — проверка пэдов.</output>
+          <output id="preview-state">Синий — бегущая строка. Янтарный — змейка. Зелёный — проверка пэдов.</output>
           <p id="app-error" role="alert" hidden></p>
           <div id="playback" class="actions" hidden>
             <button id="play" class="primary" type="button">Пауза</button>
             <button id="restart" type="button">С начала</button>
             <button id="blank" type="button">Погасить</button>
+          </div>
+          <div id="snake-playback" class="actions" hidden>
+            <button id="snake-play" class="primary" type="button">Старт</button>
+            <button id="snake-reset" type="button">Сначала</button>
           </div>
           <div id="pad-controls" class="actions" hidden>
             <button id="clear-pads" type="button">Очистить</button>
@@ -63,8 +68,22 @@
           <label class="inline"><input id="loop" type="checkbox" checked> Повторять</label>
         </div>
 
-        <div class="fields">
+        <div id="snake-controls" class="fields" hidden>
+          <p>Поворачивай по положению пэда относительно головы. В браузере также работают стрелки и WASD.</p>
           <div class="split">
+            <label for="snake-speed">Скорость змейки</label>
+            <output id="snake-speed-value" for="snake-speed">4 шага/с</output>
+          </div>
+          <input id="snake-speed" type="range" min="2" max="10" value="4">
+          <label for="snake-wall">Границы поля</label>
+          <select id="snake-wall">
+            <option value="solid">Столкновение</option>
+            <option value="wrap">Сквозной край</option>
+          </select>
+        </div>
+
+        <div class="fields">
+          <div class="split" id="color-control">
             <label for="color">Цвет</label>
             <input id="color" type="color" value="#438fff">
           </div>
