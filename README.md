@@ -1,31 +1,38 @@
-# Launchpad Scroll
+# MatrixOS for Launchpad X
 
-Turn a Novation Launchpad X into an 8×8 RGB scrolling text display with Web MIDI.
+A browser-based 8×8 RGB display for the Novation Launchpad X. The virtual grid works without a controller.
 
-## Features
+## Run locally
 
-- Cyrillic, Latin letters, digits and basic punctuation
-- Live 8×8 preview (no hardware required)
-- Adjustable text, color, brightness, speed and scrolling direction
-- Loop, pause, restart and blank display
-- USB MIDI connection and automatic Programmer Mode selection
-- No external JavaScript dependencies; all processing is local
-
-## Run on macOS
-
-Connect your Launchpad X via USB, close other MIDI applications, and open `index.html` in Chrome or Edge. If MIDI access is blocked for local files, serve the repository locally:
+Requires Node.js 22.18 or newer.
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1
+npm ci
+npm run dev
 ```
 
-Open <http://localhost:8000/>. Click **Найти устройство**, allow MIDI access (including SysEx), choose the Launchpad X MIDI port (not DAW), then click **Подключить**. Click **Отключить** before leaving to clear the display and return to Live Mode.
+Open the localhost URL printed by Vite. Choose **Бегущая строка** for scrolling text with Cyrillic and Latin glyphs, or **Проверка пэдов** to toggle matching cells in the browser and on the Launchpad. The pad test also works with a mouse, touch or the keyboard. Use **Очистить** to reset all cells.
 
-## Hardware status
+To run the standalone version of the original scrolling app, open `public/legacy.html` in a browser. The production build also includes it at `legacy.html`.
 
-The MIDI implementation has not been tested on a physical Launchpad X. Other Launchpad models are not supported by this implementation.
+## Connect a Launchpad X
 
-## Documentation
+Use Chrome or Edge on localhost or HTTPS. Plug in the controller and close any other software controlling its lights. Click **Найти устройство**, allow Web MIDI with SysEx, select the input and output belonging to the same Launchpad X, and click **Подключить**.
 
-- [Novation LED lighting](https://userguides.novationmusic.com/hc/en-gb/articles/24001475492498-Controlling-the-Launchpad-X-surface)
-- [Novation MIDI protocol](https://userguides.novationmusic.com/hc/en-gb/articles/24001489325330-MIDI-on-Launchpad-X)
+In pad-test mode, press the four corner pads and confirm that the matching cells change on both displays. Unplug USB, change a cell in the preview, and plug the same controller back in. Once it is detected, MatrixOS enters Programmer Mode again and sends the current frame. The app can reconnect if the selected port IDs remain available or each port name has a unique match. Click **Отключить** to clear the matrix and restore Live Mode.
+
+The automated tests use simulated MIDI ports. Timing, pressure behavior, and reconnect still need verification on a physical Launchpad X.
+
+## Check and build
+
+```sh
+npm test
+npm run build
+npm run preview
+```
+
+Vite writes the browser bundle to `dist/`.
+
+- [MatrixOS architecture and roadmap](docs/MatrixOS_Architecture.md)
+- [Novation LED lighting and pad layout](https://userguides.novationmusic.com/hc/en-gb/articles/24001475492498-Controlling-the-Launchpad-X-surface)
+- [Novation MIDI ports and protocol](https://userguides.novationmusic.com/hc/en-gb/articles/24001489325330-MIDI-on-Launchpad-X)

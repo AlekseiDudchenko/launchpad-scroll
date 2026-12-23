@@ -1,29 +1,105 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Launchpad X · Бегущая строка</title><style>
-*{box-sizing:border-box}body{margin:0;background:#11151b;color:#edf1f7;font:16px system-ui,sans-serif}main{max-width:980px;margin:auto;padding:28px 20px}h1{font-size:clamp(26px,4vw,40px);margin:8px 0}p{color:#aab5c5;line-height:1.55}.eyebrow{font-size:12px;letter-spacing:2px;color:#7aabff}.layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.panel{background:#1b222d;border:1px solid #354050;border-radius:20px;padding:20px}.device{background:#242830;border:1px solid #454d58;padding:12px;border-radius:16px;box-shadow:0 12px 30px #0005;display:grid;grid-template-columns:repeat(9,1fr);gap:5px}.pad{aspect-ratio:1;border-radius:17%;background:#343c48;border:1px solid #505867}.edge{aspect-ratio:1;background:#353a43;border-radius:45%;margin:12%}.corner{display:grid;place-items:center;font-size:10px;color:#9eabbc}.lit{border-color:transparent}.caption{font-size:12px;text-align:center;margin:15px 0 0;color:#aab5c5}label{display:block;font-weight:600;margin:14px 0 7px}textarea,select{width:100%;background:#11151b;color:#edf1f7;border:1px solid #455267;border-radius:9px;padding:10px;font:inherit}textarea{resize:vertical;min-height:84px}input[type=range]{width:100%;accent-color:#679fff}input[type=color]{height:38px;width:62px;background:none;border:0;padding:0;cursor:pointer}button{background:#29384f;border:1px solid #475b79;color:#eef4ff;padding:11px 15px;border-radius:10px;font:600 14px system-ui;cursor:pointer}button.primary{background:#92baff;color:#10203a;border-color:#92baff}button:disabled{opacity:.4;cursor:default}button:hover:not(:disabled){filter:brightness(1.13)}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.line{display:flex;justify-content:space-between;align-items:center;gap:10px}.status{border-top:1px solid #354050;padding-top:12px;font-size:13px;color:#aab5c5;overflow-wrap:anywhere}.status.ok{color:#72e4ab}.status.err{color:#ffb19a}.small{font-size:13px}a{color:#9bc0ff}code{color:#b5ceff}details{margin-top:20px}summary{cursor:pointer} @media(max-width:700px){.layout{grid-template-columns:1fr}.panel{padding:15px}main{padding:18px 12px}}
-</style></head><body><main><div class="eyebrow">PIXEL DISPLAY / 64 LEDS</div><h1>Launchpad X · Бегущая строка</h1><p>Введи текст и наблюдай за экраном. Подключи контроллер по USB, чтобы повторить анимацию на настоящих пэдах.</p><div class="layout"><section class="panel"><div id="device" class="device" aria-label="Эмулятор Launchpad X"></div><p class="caption">8 × 8 · RGB · <span id="previewState">Воспроизведение</span></p><div class="buttons"><button id="play" class="primary">Пауза</button><button id="restart">С начала</button><button id="blank">Погасить</button></div></section><section class="panel"><label for="message">Текст</label><textarea id="message" maxlength="500">ПРИВЕТ, МИР!</textarea><div class="buttons"><button data-text="ПРИВЕТ!">Привет</button><button data-text="ВСЁ РАБОТАЕТ!">Статус</button><button data-text="HELLO WORLD 123">Hello</button></div><div class="line"><label for="speed">Скорость</label><span id="speedLabel">8 столбцов/с</span></div><input id="speed" type="range" min="1" max="24" value="8"><div class="line"><label for="color">Цвет</label><input id="color" type="color" value="#438fff"></div><div class="line"><label for="brightness">Яркость</label><span id="brightnessLabel">65%</span></div><input id="brightness" type="range" min="5" max="100" value="65"><label for="direction">Направление</label><select id="direction"><option value="left">Справа налево</option><option value="right">Слева направо</option></select><label><input id="loop" type="checkbox" checked> Повторять</label><hr style="border:0;border-top:1px solid #354050;margin:18px 0"><label for="port">MIDI-выход Launchpad X</label><select id="port" disabled><option>Сначала разреши MIDI</option></select><div class="buttons"><button id="scan">Найти устройство</button><button id="connect" class="primary" disabled>Подключить</button><button id="disconnect" disabled>Отключить</button></div><p id="status" class="status" role="status">Эмулятор работает без контроллера.</p></section></div><details><summary>Как подключить к Mac</summary><p>Подключи Launchpad X кабелем USB, закрой Ableton или другие программы, управляющие подсветкой. Открой эту страницу в Chrome или Edge. Нажми «Найти устройство» и разреши доступ к MIDI (включая SysEx). Выбери порт Launchpad X MIDI, не DAW, и нажми «Подключить». Кнопка «Отключить» погасит экран и вернёт Live Mode.</p><p>Если браузер не разрешает доступ из локального файла, открой Terminal, перейди в папку с HTML и выполни <code>python3 -m http.server 8000 --bind 127.0.0.1</code>. Затем открой <a href="http://localhost:8000/">http://localhost:8000/</a>. Если Python не установлен, потребуется установить его или использовать другой локальный HTTP-сервер.</p><p>Протокол: <a href="https://userguides.novationmusic.com/hc/en-gb/articles/24001475492498-Controlling-the-Launchpad-X-surface">Novation LED lighting</a> · <a href="https://userguides.novationmusic.com/hc/en-gb/articles/24001489325330-MIDI-on-Launchpad-X">Programmer Mode</a>. Все данные обрабатываются локально.</p></details></main><script>
-'use strict';
-const FONT={
-'А':'01110/10001/10001/11111/10001/10001/10001','Б':'11111/10000/10000/11110/10001/10001/11110','В':'11110/10001/10001/11110/10001/10001/11110','Г':'11111/10000/10000/10000/10000/10000/10000','Д':'001110/001010/001010/010010/010010/111111/100001','Е':'11111/10000/10000/11110/10000/10000/11111','Ё':'01010/00000/11111/10000/11110/10000/10000/11111','Ж':'1001001/1001001/0101010/0011100/0101010/1001001/1001001','З':'01110/10001/00001/00110/00001/10001/01110','И':'10001/10001/10011/10101/11001/10001/10001','Й':'01010/00100/10001/10011/10101/11001/10001/10001','К':'10001/10010/10100/11000/10100/10010/10001','Л':'00111/01001/01001/01001/01001/01001/10001','М':'10001/11011/10101/10101/10001/10001/10001','Н':'10001/10001/10001/11111/10001/10001/10001','О':'01110/10001/10001/10001/10001/10001/01110','П':'11111/10001/10001/10001/10001/10001/10001','Р':'11110/10001/10001/11110/10000/10000/10000','С':'01110/10001/10000/10000/10000/10001/01110','Т':'11111/00100/00100/00100/00100/00100/00100','У':'10001/10001/10001/01111/00001/00010/11100','Ф':'00100/01110/10101/10101/10101/01110/00100','Х':'10001/10001/01010/00100/01010/10001/10001','Ц':'100010/100010/100010/100010/100010/100010/111111/000001','Ч':'10001/10001/10001/01111/00001/00001/00001','Ш':'1001001/1001001/1001001/1001001/1001001/1001001/1111111','Щ':'10010010/10010010/10010010/10010010/10010010/10010010/11111111/00000001','Ъ':'111000/001000/001000/001110/001001/001001/001110','Ы':'100001/100001/100001/111001/101001/101001/111001','Ь':'10000/10000/10000/11110/10001/10001/11110','Э':'01110/10001/00001/00111/00001/10001/01110','Ю':'1001110/1010001/1010001/1110001/1010001/1010001/1001110','Я':'01111/10001/10001/01111/00101/01001/10001',
-'D':'11110/10001/10001/10001/10001/10001/11110','F':'11111/10000/10000/11110/10000/10000/10000','G':'01110/10001/10000/10111/10001/10001/01110','I':'111/010/010/010/010/010/111','J':'00111/00010/00010/00010/10010/10010/01100','L':'10000/10000/10000/10000/10000/10000/11111','N':'10001/11001/10101/10011/10001/10001/10001','Q':'01110/10001/10001/10001/10101/10010/01101','R':'11110/10001/10001/11110/10100/10010/10001','S':'01111/10000/10000/01110/00001/00001/11110','U':'10001/10001/10001/10001/10001/10001/01110','V':'10001/10001/10001/10001/10001/01010/00100','W':'10001/10001/10001/10101/10101/11011/10001','Y':'10001/10001/01010/00100/00100/00100/00100','Z':'11111/00001/00010/00100/01000/10000/11111',
-'0':'01110/10001/10011/10101/11001/10001/01110','1':'010/110/010/010/010/010/111','2':'01110/10001/00001/00010/00100/01000/11111','3':'11110/00001/00001/01110/00001/00001/11110','4':'00010/00110/01010/10010/11111/00010/00010','5':'11111/10000/10000/11110/00001/00001/11110','6':'01110/10000/10000/11110/10001/10001/01110','7':'11111/00001/00010/00100/01000/01000/01000','8':'01110/10001/10001/01110/10001/10001/01110','9':'01110/10001/10001/01111/00001/00001/01110','!':'1/1/1/1/1/0/1','?':'01110/10001/00001/00010/00100/00000/00100',' ':'000/000/000/000/000/000/000',',':'00/00/00/00/00/01/10','.':'0/0/0/0/0/0/1',':':'0/0/1/0/1/0/0','-':'000/000/000/111/000/000/000','+':'000/010/010/111/010/010/000','/':'00001/00001/00010/00100/01000/10000/10000','%':'11001/11001/00010/00100/01000/10011/10011','❤':'00000/01010/11111/11111/01110/00100/00000'};
-for(const [a,b] of Object.entries({A:'А',B:'В',C:'С',E:'Е',H:'Н',K:'К',M:'М',O:'О',P:'Р',T:'Т',X:'Х'})) FONT[a]=FONT[b];
-const $=id=>document.getElementById(id); const header=[240,0,32,41,2,12]; const padIndex=(x,y)=>(8-y)*10+x+1;
-function textColumns(text){const out=Array(8).fill(0);for(const ch of text.toUpperCase().replace(/\s/g,' ').normalize('NFC')){if(ch==='\uFE0F')continue;const rows=(FONT[ch]||FONT['?']).split('/');for(let x=0;x<rows[0].length;x++){let bits=0;for(let y=0;y<rows.length;y++)if(rows[y][x]==='1')bits|=1<<y;out.push(bits)}out.push(0)}return out.concat(Array(8).fill(0));}
-function frameAt(cols,position){return Array.from({length:64},(_,i)=>Boolean((cols[position+i%8]||0)&(1<<Math.floor(i/8))))}
-function packet(frame,rgb){const msg=[...header,3];for(let i=0;i<64;i++){msg.push(3,padIndex(i%8,Math.floor(i/8)),...(frame[i]?rgb:[0,0,0]))}return [...msg,247]}
-const pads=[];for(let y=-1;y<8;y++)for(let x=0;x<9;x++){const e=document.createElement('div');if(x===8&&y===-1){e.className='corner';e.textContent='X'}else if(y===-1||x===8)e.className='edge';else{e.className='pad';pads.push(e)}$('device').append(e)}
-let cols=textColumns($('message').value),pos=0,playing=true,blanked=false,access=null,output=null,connecting=false,previous=0;const empty=Array(64).fill(false);
-function rgb(){const hex=$('color').value.slice(1),factor=Number($('brightness').value)/100;return [0,2,4].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*factor))}
-function status(s,kind=''){$('status').textContent=s;$('status').className='status '+kind}
-function render(){const frame=blanked?empty:frameAt(cols,pos);const color=rgb();pads.forEach((pad,i)=>{pad.classList.toggle('lit',frame[i]);pad.style.background=frame[i]?`rgb(${color.join(',')})`:'';pad.style.boxShadow=frame[i]?`0 0 9px rgba(${color.join(',')},.35)`:''});if(output){try{output.send(packet(frame,color.map(v=>Math.round(v*127/255))))}catch(e){output=null;updateButtons();status('Ошибка MIDI: '+e.message,'err')}}}
-function reset(){cols=textColumns($('message').value);pos=$('direction').value==='left'?0:cols.length-8;blanked=false;previous=0;render()}
-function updatePlay(){$('play').textContent=playing?'Пауза':'Старт';$('previewState').textContent=blanked?'Погашен':playing?'Воспроизведение':'Пауза'}
-function tick(t){if(playing&&(!previous||t-previous>=1000/Number($('speed').value))){previous=t;const d=$('direction').value==='left'?1:-1;pos+=d;if(pos<0||pos>cols.length-8){if($('loop').checked)pos=d===1?0:cols.length-8;else{pos=Math.max(0,Math.min(cols.length-8,pos));playing=false;updatePlay()}}render()}requestAnimationFrame(tick)}
-$('message').addEventListener('input',reset);$('direction').addEventListener('change',reset);$('color').addEventListener('input',render);$('brightness').addEventListener('input',()=>{$('brightnessLabel').textContent=$('brightness').value+'%';render()});$('speed').addEventListener('input',()=>{$('speedLabel').textContent=$('speed').value+' столбцов/с';previous=0});$('play').onclick=()=>{if(blanked){reset();playing=true}else if(!playing&&((pos===0&&$('direction').value==='right')||(pos===cols.length-8&&$('direction').value==='left'))) {reset();playing=true}else playing=!playing;previous=0;updatePlay()};$('restart').onclick=()=>{reset();playing=true;updatePlay()};$('blank').onclick=()=>{blanked=true;playing=false;render();updatePlay()};document.querySelectorAll('[data-text]').forEach(b=>b.onclick=()=>{$('message').value=b.dataset.text;reset();playing=true;updatePlay()});
-function updateButtons(){const available=access&&access.outputs.has($('port').value);$('connect').disabled=!!output||connecting||!available;$('disconnect').disabled=!output;$('port').disabled=!!output||connecting||!available;$('scan').disabled=!!output||connecting}
-function listPorts(){const selected=$('port').value;const ports=[...access.outputs.values()].filter(p=>p.state==='connected'&&/launchpad\s*x|\blpx\b/i.test(p.name||''));$('port').replaceChildren();for(const p of ports){const opt=document.createElement('option');opt.value=p.id;opt.textContent=p.name;$('port').append(opt)}if(ports.length){$('port').value=ports.find(p=>p.id===selected)?.id||ports.find(p=>!/daw/i.test(p.name))?.id||ports[0].id}else{const opt=document.createElement('option');opt.value='';opt.textContent='Launchpad X не найден';$('port').append(opt)}updateButtons();return ports.length}
-$('scan').onclick=async()=>{try{if(!navigator.requestMIDIAccess)throw Error('Web MIDI недоступен. Используй Chrome/Edge через localhost.');access=await navigator.requestMIDIAccess({sysex:true});access.onstatechange=()=>{if(output&&output.state==='disconnected'){output=null;status('Устройство отключено.','err')}listPorts()};const n=listPorts();status(n?'Выбери MIDI-порт (не DAW) и нажми «Подключить».':'Launchpad X не найден. Проверь USB-кабель.')}catch(e){status(e.message,'err')}};$('port').onchange=updateButtons;
-$('connect').onclick=async()=>{const p=access?.outputs.get($('port').value);if(!p)return;if(/daw/i.test(p.name)){status('Выбери MIDI-порт, а не DAW.','err');return}connecting=true;updateButtons();try{await p.open();p.send([...header,14,1,247]);await new Promise(r=>setTimeout(r,150));if(p.state==='disconnected')throw Error('Устройство отключено');output=p;status('Подключено: '+p.name,'ok');render()}catch(e){try{p.send([...header,14,0,247]);await p.close()}catch{}status('Ошибка: '+e.message,'err')}finally{connecting=false;updateButtons()}};
-async function disconnect(){const p=output;output=null;if(p){try{p.send(packet(empty,[0,0,0]));p.send([...header,14,0,247]);await p.close()}catch(e){status('Ошибка отключения: '+e.message,'err');updateButtons();return}}status('Отключено. Live Mode восстановлен.');updateButtons()};$('disconnect').onclick=disconnect;window.addEventListener('pagehide',()=>{if(output){try{output.send(packet(empty,[0,0,0]));output.send([...header,14,0,247])}catch{}}});
-render();requestAnimationFrame(tick);
-</script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141718">
+  <title>MatrixOS · Launchpad X</title>
+  <script type="module" src="/src/web/main.ts"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>MatrixOS</h1>
+      <p>Launchpad X · 8 × 8 RGB</p>
+    </header>
+
+    <nav aria-label="Режим матрицы">
+      <button id="mode-scroll" type="button" aria-pressed="true" aria-controls="scroll-controls">Бегущая строка</button>
+      <button id="mode-pads" type="button" aria-pressed="false" aria-controls="pad-controls">Проверка пэдов</button>
+    </nav>
+
+    <div class="workspace">
+      <section class="panel display" aria-label="Дисплей">
+        <div class="surface">
+          <div id="grid" class="grid" aria-label="Виртуальная матрица"></div>
+        </div>
+        <div class="display-footer">
+          <output id="preview-state">Воспроизведение</output>
+          <div id="playback" class="actions">
+            <button id="play" class="primary" type="button">Пауза</button>
+            <button id="restart" type="button">С начала</button>
+            <button id="blank" type="button">Погасить</button>
+          </div>
+          <div id="pad-controls" class="actions" hidden>
+            <button id="clear-pads" type="button">Очистить</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel controls" aria-label="Настройки и подключение">
+        <div id="scroll-controls" class="fields">
+          <label for="message">Текст</label>
+          <textarea id="message" rows="3" maxlength="500">ПРИВЕТ, МИР!</textarea>
+          <div class="actions presets" aria-label="Примеры текста">
+            <button type="button" data-text="ПРИВЕТ!">Привет</button>
+            <button type="button" data-text="ВСЁ РАБОТАЕТ!">Статус</button>
+            <button type="button" data-text="HELLO WORLD 123">Hello</button>
+          </div>
+
+          <div class="split">
+            <label for="speed">Скорость</label>
+            <output id="speed-value" for="speed">8 столбцов/с</output>
+          </div>
+          <input id="speed" type="range" min="1" max="24" value="8">
+
+          <label for="direction">Направление</label>
+          <select id="direction">
+            <option value="left">Справа налево</option>
+            <option value="right">Слева направо</option>
+          </select>
+          <label class="inline"><input id="loop" type="checkbox" checked> Повторять</label>
+        </div>
+
+        <div class="fields">
+          <div class="split">
+            <label for="color">Цвет</label>
+            <input id="color" type="color" value="#438fff">
+          </div>
+          <div class="split">
+            <label for="brightness">Яркость</label>
+            <output id="brightness-value" for="brightness">65%</output>
+          </div>
+          <input id="brightness" type="range" min="5" max="100" value="65">
+        </div>
+
+        <div class="fields midi">
+          <h2>MIDI-подключение</h2>
+          <div class="port-fields">
+            <div class="fields">
+              <label for="midi-input">Вход</label>
+              <select id="midi-input" disabled><option value="">Не выбран</option></select>
+            </div>
+            <div class="fields">
+              <label for="midi-output">Выход</label>
+              <select id="midi-output" disabled><option value="">Не выбран</option></select>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="scan" type="button">Найти устройство</button>
+            <button id="connect" class="primary" type="button" disabled>Подключить</button>
+            <button id="disconnect" type="button" disabled>Отключить</button>
+          </div>
+          <p id="midi-status" role="status">Эмулятор работает без контроллера.</p>
+        </div>
+      </section>
+    </div>
+
+    <details>
+      <summary>Как подключить Launchpad X</summary>
+      <p>Подключи Launchpad X по USB. В Chrome или Edge открой приложение через localhost или HTTPS. Нажми «Найти устройство», разреши MIDI с SysEx, выбери вход и выход от одного Launchpad X и нажми «Подключить». Кнопка «Отключить» вернёт устройство в Live Mode.</p>
+      <p><a href="./legacy.html">Открыть автономную бегущую строку</a></p>
+    </details>
+  </main>
+</body>
+</html>
