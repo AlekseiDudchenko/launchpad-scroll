@@ -31,8 +31,15 @@ export class VirtualDriver implements DisplayDriver, InputDriver {
     }
   }
 
-  setInteractive(interactive: boolean): void {
-    this.pads.forEach((pad) => { pad.disabled = !interactive; });
+  configurePads(enabled: boolean, tileLabel?: (x: number, y: number) => string | undefined): void {
+    this.pads.forEach((pad, index) => {
+      const x = index % WIDTH;
+      const y = Math.floor(index / WIDTH);
+      const label = tileLabel?.(x, y);
+      pad.disabled = !enabled || (tileLabel !== undefined && label === undefined);
+      const coordinates = `Ряд ${y + 1}, столбец ${x + 1}`;
+      pad.setAttribute("aria-label", label ? `${label}. ${coordinates}` : coordinates);
+    });
   }
 
   subscribe(listener: (event: PadEvent) => void): () => void {
