@@ -36,6 +36,7 @@ output { color: var(--muted); font-size: .9rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .presets button { font-size: .875rem; padding: 4px 9px; }
 .fields, .controls { display: grid; gap: 10px; min-width: 0; }
+#snake-controls p { margin: 0; color: var(--muted); font-size: .9rem; }
 .controls > .fields + .fields { border-top: 1px solid var(--line); margin-top: 5px; padding-top: 16px; }
 .split { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .inline { display: flex; align-items: center; gap: 7px; }

@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. In the launcher, select the blue tile for **Бегущая строка** or the green tile for **Проверка пэдов**. Use **Меню** or Escape to return. You can also switch apps using the buttons above the grid. The pad test works with a mouse, touch or the keyboard. Use **Очистить** to reset all cells.
+Open the localhost URL printed by Vite. In the launcher, select the blue tile for **Бегущая строка** or the green tile for **Проверка пэдов**. Select the amber tile for **Змейка**. In Snake, press a pad to start or turn relative to the head, or use the arrow keys or WASD. Speed and wall behavior are adjustable in the browser. Use **Меню** or Escape to return. You can also switch apps using the buttons above the grid. The pad test works with a mouse, touch or the keyboard. Use **Очистить** to reset all cells.
 
 To run the standalone version of the original scrolling app, open `public/legacy.html` in a browser. The production build also includes it at `legacy.html`.
 
