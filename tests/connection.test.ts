@@ -133,3 +133,31 @@ test("cancelling while Programmer Mode settles restores Live Mode and closes bot
   assert.equal(driver.state, "idle");
   assert.equal(input.usable || output.usable, false);
 });
+
+test("reconnect never takes over a second Launchpad with the same port names", { timeout: 1000 }, async () => {
+  for (const secondAlreadyConnected of [true, false]) {
+    const access = new Access();
+    const first = access.addPair("first-input", "first-output");
+    const initiallyPresent = secondAlreadyConnected ? access.addPair("other-input", "other-output") : undefined;
+    const driver = new LaunchpadXDriver(access as unknown as MIDIAccess, async () => {});
+    await driver.connect(first.input.id, first.output.id);
+
+    const other = initiallyPresent ?? access.addPair("other-input", "other-output");
+    if (!initiallyPresent) {
+      access.change(other.input, "connected");
+      access.change(other.output, "connected");
+    }
+    access.change(first.input, "disconnected");
+    access.change(first.output, "disconnected");
+    await waitForState(driver, "waiting");
+    assert.equal(other.input.usable || other.output.usable, false);
+    assert.deepEqual(other.output.messages, []);
+
+    access.change(first.input, "connected");
+    access.change(first.output, "connected");
+    await waitForState(driver, "connected");
+    assert.deepEqual(first.output.messages.at(-1), programmerMode(true));
+    assert.deepEqual(other.output.messages, []);
+    await driver.disconnect();
+  }
+});

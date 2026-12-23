@@ -19,7 +19,7 @@ To run the standalone version of the original scrolling app, open `public/legacy
 
 Use Chrome or Edge on localhost or HTTPS. Plug in the controller and close any other software controlling its lights. Click **Найти устройство**, allow Web MIDI with SysEx, select the input and output belonging to the same Launchpad X, and click **Подключить**.
 
-In pad-test mode, press the four corner pads and confirm that the matching cells change on both displays. Unplug USB, change a cell in the preview, and plug the same controller back in. Once it is detected, MatrixOS enters Programmer Mode again and sends the current frame. The app can reconnect if the selected port IDs remain available or each port name has a unique match. Click **Отключить** to clear the matrix and restore Live Mode.
+In pad-test mode, press the four corner pads and confirm that the matching cells change on both displays. Unplug USB, change a cell in the preview, and plug the same controller back in. Once it is detected, MatrixOS enters Programmer Mode again and sends the current frame. The app reconnects by the selected port IDs. If a browser assigns new IDs, it falls back to matching by port name when there is one match and the name has not been shared by another connected port during the session. Click **Отключить** to clear the matrix and restore Live Mode.
 
 The automated tests use simulated MIDI ports. Timing, pressure behavior, and reconnect still need verification on a physical Launchpad X.
 

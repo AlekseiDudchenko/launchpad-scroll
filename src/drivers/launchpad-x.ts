@@ -4,6 +4,11 @@ import { decodePad, encodeFrame, programmerMode } from "./launchpad-x-protocol.t
 
 type ConnectionState = "idle" | "connecting" | "connected" | "waiting" | "error";
 type PortIdentity = Pick<MIDIPort, "id" | "name">;
+interface PortSelection {
+  input: PortIdentity;
+  output: PortIdentity;
+  allowNameFallback: boolean;
+}
 interface PortPair { input: MIDIInput; output: MIDIOutput }
 interface Session extends PortPair { epoch: number; inProgrammerMode: boolean }
 
@@ -14,9 +19,9 @@ function isLaunchpadMidi(port: MIDIPort): boolean {
   return port.state === "connected" && /launchpad[\s_-]*x|\blpx\b/i.test(name) && !/daw/i.test(name);
 }
 
-function findPort<T extends MIDIPort>(ports: T[], wanted: PortIdentity): T | undefined {
+function findPort<T extends MIDIPort>(ports: T[], wanted: PortIdentity, allowNameFallback: boolean): T | undefined {
   const exact = ports.find((port) => port.id === wanted.id);
-  if (exact) return exact;
+  if (exact || !allowNameFallback) return exact;
 
   // A browser can assign new IDs after a USB replug. Only fall back to an unambiguous name.
   const matchingNames = ports.filter((port) => port.name === wanted.name);
@@ -26,7 +31,7 @@ function findPort<T extends MIDIPort>(ports: T[], wanted: PortIdentity): T | und
 export class LaunchpadXDriver implements DisplayDriver, InputDriver {
   state: ConnectionState = "idle";
   error = "";
-  private selection?: { input: PortIdentity; output: PortIdentity };
+  private selection?: PortSelection;
   private session?: Session;
   private opening?: Session;
   private epoch = 0;
@@ -66,14 +71,21 @@ export class LaunchpadXDriver implements DisplayDriver, InputDriver {
   }
 
   connect(inputId: string, outputId: string): Promise<void> {
-    const input = this.inputs.find((port) => port.id === inputId);
-    const output = this.outputs.find((port) => port.id === outputId);
+    const inputs = this.inputs;
+    const outputs = this.outputs;
+    const input = inputs.find((port) => port.id === inputId);
+    const output = outputs.find((port) => port.id === outputId);
     if (!input || !output) {
       this.setState("error", "Выбранный MIDI-порт недоступен.");
       return Promise.resolve();
     }
     this.epoch++;
-    this.selection = { input, output };
+    this.selection = {
+      input: { id: input.id, name: input.name },
+      output: { id: output.id, name: output.name },
+      allowNameFallback: inputs.filter((port) => port.name === input.name).length === 1
+        && outputs.filter((port) => port.name === output.name).length === 1,
+    };
     this.setState("connecting");
     return this.enqueue();
   }
@@ -128,7 +140,14 @@ export class LaunchpadXDriver implements DisplayDriver, InputDriver {
     const current = this.session ?? this.opening;
     if (port.state === "disconnected" && current?.[port.type].id === port.id) this.epoch++;
 
-    if (this.selection) void this.enqueue();
+    const selection = this.selection;
+    if (!selection) return;
+    const wanted = selection[port.type];
+    if (isLaunchpadMidi(port) && port.name === wanted.name && port.id !== wanted.id) {
+      const ports = port.type === "input" ? this.inputs : this.outputs;
+      if (ports.some((candidate) => candidate.id === wanted.id)) selection.allowNameFallback = false;
+    }
+    void this.enqueue();
   };
 
   private enqueue(): Promise<void> {
@@ -153,8 +172,8 @@ export class LaunchpadXDriver implements DisplayDriver, InputDriver {
       return;
     }
 
-    const input = findPort(this.inputs, selection.input);
-    const output = findPort(this.outputs, selection.output);
+    const input = findPort(this.inputs, selection.input, selection.allowNameFallback);
+    const output = findPort(this.outputs, selection.output, selection.allowNameFallback);
     if (!input || !output) {
       this.setState("waiting");
       return;
@@ -175,6 +194,8 @@ export class LaunchpadXDriver implements DisplayDriver, InputDriver {
 
       input.addEventListener("midimessage", this.onMidiMessage);
       this.session = session;
+      selection.input = { id: input.id, name: input.name };
+      selection.output = { id: output.id, name: output.name };
       this.setState("connected");
     } catch (error) {
       if (session.epoch === this.epoch && this.available(session)) throw error;
